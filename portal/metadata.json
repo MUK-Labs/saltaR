@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "title": "SALTA",
+  "description": "How does a pianist’s movement relate to the sound of a phrase? Document a performance with saltaR, SALTA’s browser recorder. Collect video, audio, MIDI and motion sensor data in one take, then review it before uploading.",
+  "category": "performance",
+  "format": "Multimodal documentation",
+  "status": "active",
+  "people": ["Adrián Artacho"],
+  "tags": ["Video", "Audio", "MIDI", "Sensor data"],
+  "preview": "./preview.svg",
+  "previewAlt": "Six illustrated frames of a pianist above an audio waveform, MIDI notes and a motion sensor trace. A line marks the same instant across all four tracks.",
+  "embed": "./index.html",
+  "project": "../",
+  "repository": "https://github.com/MUK-Labs/saltaR",
+  "documentation": "https://salta.mdw.ac.at/docs/"
+}

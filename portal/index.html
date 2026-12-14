@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SALTA · Explore a performance</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #101c1c; color: #eef5eb; font: 12px/1.45 system-ui, sans-serif; color-scheme: dark }
+    main { padding: 16px; max-width: 600px; margin: auto }
+    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+    header, output, .label span { font: 11px/1.4 ui-monospace, monospace }
+    header { color: #aed5ca; text-transform: uppercase; letter-spacing: .07em }
+    output { color: #fff4d8 }
+    p { margin: 10px 0 14px; color: #c1d0c9 }
+    .take { --label: 76px; position: relative; display: grid; grid-template-columns: var(--label) minmax(0, 1fr); align-items: center; row-gap: 5px }
+    .label { font-weight: 500 }
+    .label span { display: block; font-size: 10px; margin-top: 2px }
+    #film { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px }
+    #film svg { width: 100%; background: #1c3536; border-radius: 3px; opacity: .58 }
+    #film .current { background: #305b56; opacity: 1; outline: 1px solid #fff4d8 }
+    .track { width: 100%; height: 48px; background: repeating-linear-gradient(to right,#29413d 0 1px,transparent 1px calc(100% / 6)); border-top: 1px solid #29413d }
+    #audio { color: #80c9ff }
+    #midi { color: #c2ebaa }
+    #sensor { color: #ff976f }
+    .cursor { position: absolute; inset: 0 0 35px var(--label); pointer-events: none }
+    #line { position: absolute; inset-block: -3px 0; width: 1px; background: #fff4d8 }
+    #line::before { content: ""; position: absolute; left: -4px; top: -2px; border: 5px solid transparent; border-top: 7px solid #fff4d8 }
+    input { width: 100%; height: 30px; accent-color: #b6e8cd; margin: 0; cursor: pointer }
+    footer { margin-top: 10px; color: #afc5bb; font-size: 11px }
+    button { font: inherit; color: #e4f4ed; border: 1px solid #55786d; border-radius: 5px; background: transparent; padding: 8px 11px; cursor: pointer }
+    button:hover { background: #284740 }
+    :focus-visible { outline: 2px solid #c2ebaa; outline-offset: 3px }
+    @media (max-width: 285px) {
+      main { padding: 12px 10px }
+      .take { --label: 62px }
+      #film { gap: 1px }
+      .label span { font-size: 9px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>Simulated take <output id="time" for="position"></output></header>
+    <p>Move through a piano phrase to compare the gesture, sound, notes and acceleration.</p>
+    <div class="take">
+      <div class="label">Video<span id="video"></span></div>
+      <div id="film" aria-hidden="true"></div>
+      <div class="label">Audio<span id="audio"></span></div>
+      <svg class="track" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true">
+        <path id="wave" stroke="#80c9ff" stroke-width="1.5"/>
+      </svg>
+      <div class="label">MIDI<span id="midi"></span></div>
+      <svg class="track" id="roll" viewBox="0 0 360 48" preserveAspectRatio="none" fill="#c2ebaa" aria-hidden="true"></svg>
+      <div class="label">Sensor<span id="sensor"></span></div>
+      <svg class="track" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 24H360" stroke="#52605a"/>
+        <path id="trace" fill="none" stroke="#ff976f" stroke-width="2"/>
+      </svg>
+      <div class="cursor" aria-hidden="true"><div id="line"></div></div>
+      <label for="position">Time</label>
+      <input type="range" id="position" min="0" max="6" step=".01" value="3.15" aria-label="Time in take">
+    </div>
+    <footer><span>Silent example · 6 s</span><button type="button" id="next">Next onset →</button></footer>
+  </main>
+  <script>
+    // The four views share one synthetic timeline. No recording or automatic playback.
+    const get = id => document.getElementById(id);
+    const position = get('position');
+    const duration = Number(position.max);
+    const scale = 360 / duration;
+    // Onset (s), duration (s), level and pitches above middle C.
+    const phrase = [
+      [0.2, .65, .42, [0]], [1, .84, .93, [0, 4, 7]], [2, .34, .51, [5]],
+      [2.5, .37, .68, [7]], [3, .92, .99, [2, 5, 9]], [4.15, .41, .32, [4]],
+      [5, .86, .73, [0, 7]]
+    ];
+    const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A'];
+    const poses = { Upright: 0, Reaching: .5, Leaning: 1 };
+    const frames = ['Upright', 'Leaning', 'Reaching', 'Leaning', 'Upright', 'Reaching'];
+    frames.forEach(pose => {
+      const lean = poses[pose];
+      const x = 20 + 10 * lean;
+      const hand = 24 + 12 * lean;
+      get('film').insertAdjacentHTML('beforeend', `
+        <svg viewBox="0 0 70 62">
+          <path fill="#091a1d" d="M6 44h24v4H6zm4 4h4v14h-4zm41-29h19v43H55V41H40v-5h11z"/>
+          <path d="M41 36h13" stroke="#f8d7a8" stroke-width="2"/>
+          <path d="M20 41l14 3 6 14h5" stroke="#70aa9c" stroke-width="4" fill="none"/>
+          <path d="M20 40L${x} 21" stroke="#9cdabe" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="${x+3}" cy="11" r="6" fill="#ddf5d3"/>
+          <path d="M${x} 22L33 33 46 ${hand}" stroke="#ddf5d3" stroke-width="4" stroke-linecap="round" fill="none"/>
+        </svg>`);
+    });
+    for (const [start, length, , pitches] of phrase) {
+      for (const pitch of pitches) {
+        get('roll').insertAdjacentHTML('beforeend',
+          `<rect x="${start*scale}" y="${40-pitch*4}" width="${length*scale}" height="3.5" rx="1.5"/>`);
+      }
+    }
+
+    function amplitude(t) {
+      let value = 0;
+      for (const [start, , level] of phrase) {
+        if (t >= start) value += level * Math.exp(-3.7 * (t - start));
+      }
+      return Math.min(1, value);
+    }
+    function acceleration(t) {
+      let value = .14 * Math.sin(7 * t);
+      for (const [start, , level] of phrase) {
+        const d = t - start;
+        value += level * 2.4 * Math.cos(d * 19) * Math.exp(-26 * d * d);
+      }
+      return value;
+    }
+    const waveform = [], trace = [];
+    for (let x = 0; x <= 360; x += 2) {
+      const a = 1 + 21 * amplitude(x / scale) * (.8 + .2 * Math.cos(x * 1.8));
+      waveform.push(`M${x} ${24-a}v${2*a}`);
+      trace.push(`${x ? 'L' : 'M'}${x} ${24 - acceleration(x / scale)*8}`);
+    }
+    get('wave').setAttribute('d', waveform.join(' '));
+    get('trace').setAttribute('d', trace.join(' '));
+
+    function render() {
+      const time = position.valueAsNumber;
+      const frame = Math.min(frames.length - 1, Math.floor(time));
+      Array.from(get('film').children).forEach((el, i) => el.classList.toggle('current', i === frame));
+      const notes = phrase.filter(([start, length]) => time >= start && time < start + length)
+        .flatMap(([, , , pitches]) => pitches.map(p => names[p] + '4')).join(' ');
+      get('line').style.left = (100 * time / duration) + '%';
+      get('time').value = time.toFixed(2) + ' s';
+      get('video').textContent = frames[frame];
+      get('audio').textContent = Math.round(100 * amplitude(time)) + '% level';
+      get('midi').textContent = notes || 'Rest';
+      get('sensor').textContent = acceleration(time).toFixed(2) + ' m/s²';
+      position.setAttribute('aria-valuetext', [get('time').value, get('video').textContent,
+        get('audio').textContent, get('midi').textContent, get('sensor').textContent].join(', '));
+      get('next').textContent = time >= phrase.at(-1)[0] ? 'First onset ↺' : 'Next onset →';
+    }
+    position.addEventListener('input', render);
+    get('next').addEventListener('click', () => {
+      position.value = (phrase.find(([start]) => start > position.valueAsNumber) || phrase[0])[0];
+      render();
+    });
+    render();
+
+    const token = new URLSearchParams(location.search).get('prlToken');
+    if (parent !== window && token) {
+      new ResizeObserver(() => {
+        parent.postMessage({ type: 'prl:resize', token, height: document.body.scrollHeight }, '*');
+      }).observe(document.body);
+      parent.postMessage({ type: 'prl:ready', token }, '*');
+    }
+  </script>
+</body>
+</html>
