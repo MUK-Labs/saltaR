@@ -61,7 +61,7 @@
       <label for="position">Time</label>
       <input type="range" id="position" min="0" max="6" step=".01" value="3.15" aria-label="Time in take">
     </div>
-    <footer><span>Silent example · 6 s</span><button type="button" id="next">Next onset →</button></footer>
+    <footer><span>Silent example · 6 s</span><button type="button" id="next">Next segment →</button></footer>
   </main>
   <script>
     // The four views share one synthetic timeline. No recording or automatic playback.
@@ -137,7 +137,7 @@
       get('sensor').textContent = acceleration(time).toFixed(2) + ' m/s²';
       position.setAttribute('aria-valuetext', [get('time').value, get('video').textContent,
         get('audio').textContent, get('midi').textContent, get('sensor').textContent].join(', '));
-      get('next').textContent = time >= phrase.at(-1)[0] ? 'First onset ↺' : 'Next onset →';
+      get('next').textContent = time >= phrase.at(-1)[0] ? 'First segment ↺' : 'Next segment →';
     }
     position.addEventListener('input', render);
     get('next').addEventListener('click', () => {
