@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SALTA · Two readings of a duet</title>
+  <title>SALTA · A piano phrase</title>
   <style>
     * { box-sizing: border-box }
     body { margin: 0; background: #101c1c; color: #eef5eb; font: 12px/1.4 system-ui, sans-serif; color-scheme: dark }
-    main { padding: 14px 16px; max-width: 820px; margin: auto; --dance: #ffc795; --music: #a4d3ff }
+    main { padding: 14px 16px; max-width: 820px; margin: auto; --tint: #a4d3ff }
     header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px }
     header, output, .label span, .ruler { font: 11px/1.4 ui-monospace, monospace }
     header { color: #aed5ca; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px }
@@ -20,11 +20,9 @@
     .ruler::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: repeating-linear-gradient(to right,#6f8e87 0 1px,transparent 1px calc(100% / 6)); border-right: 1px solid #6f8e87 }
     .label { font-weight: 500; padding-right: 4px }
     .label span { display: block; font-size: 10px; margin-top: 2px }
-    .dancer { --tint: var(--dance) }
-    .musician { --tint: var(--music) }
-    .label.dancer, .label.musician { color: var(--tint); font-weight: 650 }
+    .label.phrase { color: var(--tint); font-weight: 650 }
     .label .reading { display: none }
-    .label.dancer span, .label.musician span { white-space: nowrap }
+    .label.phrase span { white-space: nowrap }
     .segments { position: relative; height: 37px; background: #0a1415; border-radius: 4px }
     button { font: inherit; color: #e4f4ed; border: 1px solid #55786d; border-radius: 5px; background: transparent; padding: 8px 11px; cursor: pointer }
     .segments button { touch-action: manipulation; position: absolute; inset-block: 0; padding: 0; border: 0; border-inline: 1px solid #101c1c;
@@ -46,7 +44,7 @@
     #line::before { content: ""; position: absolute; left: -4px; top: -3px; border: 5px solid transparent; border-top: 7px solid #fff4d8 }
     input { width: 100%; height: 30px; accent-color: #b6e8cd; margin: 0; cursor: pointer }
     footer { margin-top: 6px; color: #d7e3dd }
-    #comparison { margin: 0; text-wrap: pretty; max-width: 72ch; min-height: 2.8em; display: flex; align-items: center }
+    #description { margin: 0; text-wrap: pretty; max-width: 72ch; min-height: 2.8em; display: flex; align-items: center }
     #next { white-space: nowrap; flex: none }
     #next:hover { background: #284740 }
     :focus-visible { outline: 2px solid #fff4d8; outline-offset: 2px; z-index: 1 }
@@ -66,30 +64,28 @@
     }
     @media (max-width: 320px) {
       .segments b, .label .reading { display: inline-block }
-      #music, #dance { display: none }
+      #range { display: none }
       .segments button span { display: none }
-      .label.dancer span, .label.musician span { white-space: nowrap; font: 10px/1.15 system-ui, sans-serif }
+      .label.phrase span { white-space: nowrap; font: 10px/1.15 system-ui, sans-serif }
     }
     @media (min-width: 301px) and (max-width: 330px) {
-      #comparison { min-height: 4.2em }
+      #description { min-height: 4.2em }
     }
     @media (max-width: 300px) {
       .take { --label: 62px }
       header { font-size: 10px; letter-spacing: .02em; gap: 3px }
       footer { display: grid; gap: 5px }
-      #comparison { min-height: 4.2em }
+      #description { min-height: 4.2em }
     }
   </style>
 </head>
 <body>
   <main>
-    <header>Simulated duet · 6 s <output id="time" for="position"></output></header>
+    <header>Piano study · 6 s <output id="time" for="position"></output></header>
     <div class="take">
       <div class="ruler" aria-hidden="true"></div>
-      <div class="label dancer">Dancer<span id="dance"></span><span class="reading" id="dance-name"></span></div>
-      <div class="segments dancer" id="dancer" role="group" aria-label="Dancer’s segments"></div>
-      <div class="label musician">Musician<span id="music"></span><span class="reading" id="music-name"></span></div>
-      <div class="segments musician" id="musician" role="group" aria-label="Musician’s segments"></div>
+      <div class="label phrase">Segment<span id="range"></span><span class="reading" id="name"></span></div>
+      <div class="segments" id="segments" role="group" aria-label="Piano segments"></div>
       <div class="label">Video<span id="video"></span></div>
       <div id="film" aria-hidden="true"></div>
       <div class="label">Audio<span id="audio"></span></div>
@@ -108,7 +104,7 @@
       <input type="range" id="position" min="0" max="6" step=".01" value="3.15" aria-label="Time in take">
     </div>
     <footer>
-      <p id="comparison" role="status"></p>
+      <p id="description" role="status"></p>
       <button type="button" id="next">Next segment →</button>
     </footer>
   </main>
@@ -118,13 +114,14 @@
     const position = get('position');
     const duration = Number(position.max);
     const scale = 360 / duration;
-    // Each performer annotates the same take independently. The lead-in
-    // ends at 0.20 s. A shared cut is a single stop when stepping forward.
-    const readings = [
-      { id: 'dancer', label: 'dance', starts: [[.2, 'Weight shift'], [2.4, 'Reach'], [4.4, 'Release']] },
-      { id: 'musician', label: 'music', starts: [[.2, 'Opening'], [2, 'Rise'], [3, 'Accent'], [5, 'Close']] }
+    // One possible reading of the phrase. The lift before the rising notes
+    // starts with the release of the opening chord, ahead of the next attack.
+    const segments = [
+      { start: .2, name: 'Opening', text: 'A single C anticipates the C major chord that follows.' },
+      { start: 1.84, name: 'Rise', text: 'The pianist lifts off the chord, then plays two short notes, F and G.' },
+      { start: 3, name: 'Accent', text: 'The pianist leans into a D minor chord as the motion trace peaks.' },
+      { start: 4.15, name: 'Close', text: 'A softer E leads to the final open fifth, C and G.' }
     ];
-    const boundaries = [...new Set(readings.flatMap(row => row.starts.map(([start]) => start)))].sort((a,b) => a-b);
     const percent = time => (100*time/duration) + '%';
     for (let second = 0; second <= duration; second++) {
       const tick = document.createElement('span');
@@ -136,46 +133,32 @@
       position.value = time;
       render();
     }
-    for (const row of readings) {
-      row.buttons = row.starts.map(([start, name], i) => {
-        const end = row.starts[i+1]?.[0] ?? duration;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.style.left = percent(start);
-        button.style.width = percent(end-start);
-        button.dataset.range = start.toFixed(2) + '–' + end.toFixed(2) + ' s';
-        button.title = name + ' · ' + button.dataset.range;
-        button.setAttribute('aria-label', button.title);
-        button.innerHTML = '<span>' + name + '</span><b>' + (i+1) + '</b>';
-        button.onclick = () => seek(start);
-        get(row.id).append(button);
-        return button;
-      });
+    for (const [i, segment] of segments.entries()) {
+      const {start, name} = segment;
+      const end = segments[i+1]?.start ?? duration;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.style.left = percent(start);
+      button.style.width = percent(end-start);
+      segment.range = start.toFixed(2) + '–' + end.toFixed(2) + ' s';
+      button.title = name + ' · ' + segment.range;
+      button.setAttribute('aria-label', button.title);
+      button.innerHTML = '<span>' + name + '</span><b>' + (i+1) + '</b>';
+      button.onclick = () => seek(start);
+      get('segments').append(button);
+      segment.button = button;
     }
-    function markSegments(time) {
-      return readings.map(row => {
-        const current = row.starts.findLastIndex(([start]) => start <= time);
-        row.buttons.forEach((button,i) => {
-          if (i === current) button.setAttribute('aria-current','time');
-          else button.removeAttribute('aria-current');
-        });
-        const name = row.starts[current]?.[1] ?? 'Lead-in';
-        get(row.label).textContent = row.buttons[current]?.dataset.range ?? 'Lead-in';
-        get(row.label + '-name').textContent = name;
-        return name;
-      });
-    }
-    function compare(dance, music) {
-      if (music === 'Lead-in') return 'Both performers mark their first segment at 0.20 s.';
-      if (music === 'Opening') return 'The first piano note and the shift of weight share a beginning.';
-      if (dance === 'Weight shift') return 'The melody begins to rise while the dancer is still shifting weight.';
-      if (music === 'Rise') return 'The reach begins 0.60 s before the accented chord.';
-      if (dance === 'Reach') return 'The pianist marks a boundary at 3.00 s, 0.60 s into the dancer’s reach.';
-      if (music === 'Accent') return 'The dancer releases the reach before the closing figure begins.';
-      return 'The closing figure falls within the dancer’s release.';
-    }
-    function nextBoundary(time) {
-      return boundaries.find(start => start > time);
+    function markSegment(time) {
+      const active = segments.findLast(segment => segment.start <= time);
+      for (const segment of segments) {
+        if (segment === active) segment.button.setAttribute('aria-current','time');
+        else segment.button.removeAttribute('aria-current');
+      }
+      get('range').textContent = active?.range ?? 'Lead-in';
+      get('name').textContent = active?.name ?? 'Lead-in';
+      const text = active?.text ?? 'The first note begins at 0.20 s.';
+      if (get('description').textContent !== text) get('description').textContent = text;
+      get('next').textContent = active === segments.at(-1) ? 'First segment ↺' : 'Next segment →';
     }
 
     // Onset (s), duration (s), level and pitches above middle C.
@@ -187,38 +170,18 @@
     const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A'];
     const poses = { Upright: 0, Reaching: .5, Leaning: 1 };
     const frames = ['Upright', 'Leaning', 'Reaching', 'Leaning', 'Upright', 'Reaching'];
-    // Head, spine, arms and legs for the six frames of the movement phrase.
-    const dancer = [
-      ['22 10','M22 19L22 38','M22 20L13 28 16 36M22 20L31 28 28 36','M22 38L17 50 14 62H10M22 38L26 51 30 62H35'],
-      ['28 14','M26 23L21 40','M26 24L16 30 11 35M26 24L36 27 42 21','M21 40L14 50 9 62H5M21 40L32 50 29 62H35'],
-      ['34 12','M30 21L24 40','M30 22L17 26 6 22M30 22L43 21 54 15','M24 40L14 50 6 62H2M24 40L35 49 34 62H40'],
-      ['40 12','M35 21L26 38','M35 21L20 20 8 15M35 21L49 16 59 9','M26 38L15 45 4 54M26 38L33 48 34 62H40'],
-      ['35 13','M33 22L30 39','M33 23L22 28 16 33M33 23L45 25 54 19','M30 39L20 49 16 62H11M30 39L38 50 36 62H42'],
-      ['30 16','M30 25L27 41','M30 26L21 31 25 40M30 26L39 31 35 40','M27 41L20 50 22 62H17M27 41L33 50 31 62H37']
-    ];
-    frames.forEach((pose, index) => {
+    frames.forEach(pose => {
       const lean = poses[pose];
       const x = 20 + 10 * lean;
       const hand = 24 + 12 * lean;
-      const [head, spine, arms, legs] = dancer[index];
-      const [cx,cy] = head.split(' ');
       get('film').insertAdjacentHTML('beforeend', `
-        <svg viewBox="0 0 120 70">
-          <path stroke="#59847c" d="M3 64H117" opacity=".6"/>
-          <g stroke-linecap="round" stroke-linejoin="round" fill="none">
-            <path d="${legs}" stroke="#e09772" stroke-width="4"/>
-            <path d="${spine}" stroke="#f8a17b" stroke-width="9"/>
-            <path d="${arms}" stroke="#ffdaa3" stroke-width="3.5"/>
-          </g>
-          <circle cx="${cx}" cy="${cy}" r="5.5" fill="#ffdbad"/>
-          <g transform="translate(55 7) scale(.92)">
+        <svg viewBox="0 0 70 62">
           <path fill="#091a1d" d="M6 44h24v4H6zm4 4h4v14h-4zm41-29h19v43H55V41H40v-5h11z"/>
           <path d="M41 36h13" stroke="#f8d7a8" stroke-width="2"/>
           <path d="M20 41l14 3 6 14h5" stroke="#70aa9c" stroke-width="4" fill="none"/>
           <path d="M20 40L${x} 21" stroke="#9cdabe" stroke-width="10" stroke-linecap="round"/>
           <circle cx="${x+3}" cy="11" r="6" fill="#ddf5d3"/>
           <path d="M${x} 22L33 33 46 ${hand}" stroke="#ddf5d3" stroke-width="4" stroke-linecap="round" fill="none"/>
-          </g>
         </svg>`);
     });
     for (const [start, length, , pitches] of phrase) {
@@ -258,9 +221,7 @@
       Array.from(get('film').children).forEach((el, i) => el.classList.toggle('current', i === frame));
       const notes = phrase.filter(([start, length]) => time >= start && time < start + length)
         .flatMap(([, , , pitches]) => pitches.map(p => names[p] + '4')).join(' ');
-      const [dance, music] = markSegments(time);
-      const comparison = compare(dance, music);
-      if (get('comparison').textContent !== comparison) get('comparison').textContent = comparison;
+      markSegment(time);
       get('line').style.left = percent(time);
       get('time').value = time.toFixed(2) + ' s';
       get('video').textContent = frames[frame];
@@ -269,11 +230,13 @@
       get('sensor').textContent = acceleration(time).toFixed(2) + ' m/s²';
       position.setAttribute('aria-valuetext', [get('time').value, get('video').textContent,
         get('audio').textContent, get('midi').textContent, get('sensor').textContent,
-        'Dancer ' + dance, 'Musician ' + music].join(', '));
-      get('next').textContent = nextBoundary(time) === undefined ? 'First segment ↺' : 'Next segment →';
+        get('name').textContent].join(', '));
     }
     position.addEventListener('input', render);
-    get('next').addEventListener('click', () => seek(nextBoundary(position.valueAsNumber) ?? boundaries[0]));
+    get('next').addEventListener('click', () => {
+      const next = segments.find(segment => segment.start > position.valueAsNumber);
+      seek((next ?? segments[0]).start);
+    });
     render();
 
     const token = new URLSearchParams(location.search).get('prlToken');
