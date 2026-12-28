@@ -3,47 +3,93 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SALTA · Explore a performance</title>
+  <title>SALTA · Two readings of a duet</title>
   <style>
     * { box-sizing: border-box }
-    body { margin: 0; background: #101c1c; color: #eef5eb; font: 12px/1.45 system-ui, sans-serif; color-scheme: dark }
-    main { padding: 16px; max-width: 600px; margin: auto }
-    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
-    header, output, .label span { font: 11px/1.4 ui-monospace, monospace }
-    header { color: #aed5ca; text-transform: uppercase; letter-spacing: .07em }
-    output { color: #fff4d8 }
-    p { margin: 10px 0 14px; color: #c1d0c9 }
-    .take { --label: 76px; position: relative; display: grid; grid-template-columns: var(--label) minmax(0, 1fr); align-items: center; row-gap: 5px }
-    .label { font-weight: 500 }
+    body { margin: 0; background: #101c1c; color: #eef5eb; font: 12px/1.4 system-ui, sans-serif; color-scheme: dark }
+    main { padding: 14px 16px; max-width: 820px; margin: auto; --dance: #ffc795; --music: #a4d3ff }
+    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+    header, output, .label span, .ruler { font: 11px/1.4 ui-monospace, monospace }
+    header { color: #aed5ca; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px }
+    output { color: #fff4d8; font-size: 13px }
+    .take { --label: 85px; position: relative; display: grid; grid-template-columns: var(--label) minmax(0, 1fr); align-items: center; row-gap: 5px }
+    .ruler { grid-column: 2; position: relative; height: 20px; color: #adbfbc }
+    .ruler span { position: absolute; white-space: nowrap; transform: translateX(-50%) }
+    .ruler span:first-child { transform: none }
+    .ruler span:last-child { transform: translateX(-100%) }
+    .ruler::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: repeating-linear-gradient(to right,#6f8e87 0 1px,transparent 1px calc(100% / 6)); border-right: 1px solid #6f8e87 }
+    .label { font-weight: 500; padding-right: 4px }
     .label span { display: block; font-size: 10px; margin-top: 2px }
-    #film { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px }
-    #film svg { width: 100%; background: #1c3536; border-radius: 3px; opacity: .58 }
+    .dancer { --tint: var(--dance) }
+    .musician { --tint: var(--music) }
+    .label.dancer, .label.musician { color: var(--tint); font-weight: 650 }
+    .label .reading { display: none }
+    .label.dancer span, .label.musician span { white-space: nowrap }
+    .segments { position: relative; height: 37px; background: #0a1415; border-radius: 4px }
+    button { font: inherit; color: #e4f4ed; border: 1px solid #55786d; border-radius: 5px; background: transparent; padding: 8px 11px; cursor: pointer }
+    .segments button { touch-action: manipulation; position: absolute; inset-block: 0; padding: 0; border: 0; border-inline: 1px solid #101c1c;
+      background: color-mix(in srgb,var(--tint) 18%,#132123); color: var(--tint); font-weight: 580;
+      box-shadow: inset 0 2px color-mix(in srgb,var(--tint) 70%,transparent) }
+    .segments button[aria-current] { background: var(--tint); color: #122225; font-weight: 750 }
+    .segments button:hover { box-shadow: inset 0 0 0 2px #fff4d8 }
+    .segments b { display: none }
+    .segments button > * { position: relative; z-index: 1; background: inherit; padding-inline: 1px; border-radius: 2px }
+    #film { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 3px; margin-top: 3px }
+    #film svg { width: 100%; background: #1c3536; border-radius: 3px; opacity: .68 }
     #film .current { background: #305b56; opacity: 1; outline: 1px solid #fff4d8 }
-    .track { width: 100%; height: 48px; background: repeating-linear-gradient(to right,#29413d 0 1px,transparent 1px calc(100% / 6)); border-top: 1px solid #29413d }
+    .track { width: 100%; height: 42px; background: repeating-linear-gradient(to right,#29413d 0 1px,transparent 1px calc(100% / 6)); border-top: 1px solid #29413d }
     #audio { color: #80c9ff }
     #midi { color: #c2ebaa }
     #sensor { color: #ff976f }
-    .cursor { position: absolute; inset: 0 0 35px var(--label); pointer-events: none }
-    #line { position: absolute; inset-block: -3px 0; width: 1px; background: #fff4d8 }
-    #line::before { content: ""; position: absolute; left: -4px; top: -2px; border: 5px solid transparent; border-top: 7px solid #fff4d8 }
+    .cursor { position: absolute; inset: 26px 0 35px var(--label); pointer-events: none }
+    #line { position: absolute; inset-block: -3px 0; width: 1px; background: #fff4d8; box-shadow: 0 0 2px #092121 }
+    #line::before { content: ""; position: absolute; left: -4px; top: -3px; border: 5px solid transparent; border-top: 7px solid #fff4d8 }
     input { width: 100%; height: 30px; accent-color: #b6e8cd; margin: 0; cursor: pointer }
-    footer { margin-top: 10px; color: #afc5bb; font-size: 11px }
-    button { font: inherit; color: #e4f4ed; border: 1px solid #55786d; border-radius: 5px; background: transparent; padding: 8px 11px; cursor: pointer }
-    button:hover { background: #284740 }
-    :focus-visible { outline: 2px solid #c2ebaa; outline-offset: 3px }
-    @media (max-width: 285px) {
-      main { padding: 12px 10px }
-      .take { --label: 62px }
+    footer { margin-top: 6px; color: #d7e3dd }
+    #comparison { margin: 0; text-wrap: pretty; max-width: 72ch; min-height: 2.8em; display: flex; align-items: center }
+    #next { white-space: nowrap; flex: none }
+    #next:hover { background: #284740 }
+    :focus-visible { outline: 2px solid #fff4d8; outline-offset: 2px; z-index: 1 }
+    @media (max-width: 555px) {
+      main { padding: 10px }
+      .take { --label: 73px }
+      .segments button { font-size: 11px }
       #film { gap: 1px }
+      .track { height: 36px }
+      footer { gap: 8px }
+    }
+    @media (max-width: 440px) {
       .label span { font-size: 9px }
+      .take { --label: 68px }
+      footer { font-size: 11px }
+      #next { padding-inline: 7px }
+    }
+    @media (max-width: 320px) {
+      .segments b, .label .reading { display: inline-block }
+      #music, #dance { display: none }
+      .segments button span { display: none }
+      .label.dancer span, .label.musician span { white-space: nowrap; font: 10px/1.15 system-ui, sans-serif }
+    }
+    @media (min-width: 301px) and (max-width: 330px) {
+      #comparison { min-height: 4.2em }
+    }
+    @media (max-width: 300px) {
+      .take { --label: 62px }
+      header { font-size: 10px; letter-spacing: .02em; gap: 3px }
+      footer { display: grid; gap: 5px }
+      #comparison { min-height: 4.2em }
     }
   </style>
 </head>
 <body>
   <main>
-    <header>Simulated take <output id="time" for="position"></output></header>
-    <p>Move through a piano phrase to compare the gesture, sound, notes and acceleration.</p>
+    <header>Simulated duet · 6 s <output id="time" for="position"></output></header>
     <div class="take">
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="label dancer">Dancer<span id="dance"></span><span class="reading" id="dance-name"></span></div>
+      <div class="segments dancer" id="dancer" role="group" aria-label="Dancer’s segments"></div>
+      <div class="label musician">Musician<span id="music"></span><span class="reading" id="music-name"></span></div>
+      <div class="segments musician" id="musician" role="group" aria-label="Musician’s segments"></div>
       <div class="label">Video<span id="video"></span></div>
       <div id="film" aria-hidden="true"></div>
       <div class="label">Audio<span id="audio"></span></div>
@@ -61,7 +107,10 @@
       <label for="position">Time</label>
       <input type="range" id="position" min="0" max="6" step=".01" value="3.15" aria-label="Time in take">
     </div>
-    <footer><span>Silent example · 6 s</span><button type="button" id="next">Next segment →</button></footer>
+    <footer>
+      <p id="comparison" role="status"></p>
+      <button type="button" id="next">Next segment →</button>
+    </footer>
   </main>
   <script>
     // The four views share one synthetic timeline. No recording or automatic playback.
@@ -69,6 +118,66 @@
     const position = get('position');
     const duration = Number(position.max);
     const scale = 360 / duration;
+    // Each performer annotates the same take independently. The lead-in
+    // ends at 0.20 s. A shared cut is a single stop when stepping forward.
+    const readings = [
+      { id: 'dancer', label: 'dance', starts: [[.2, 'Weight shift'], [2.4, 'Reach'], [4.4, 'Release']] },
+      { id: 'musician', label: 'music', starts: [[.2, 'Opening'], [2, 'Rise'], [3, 'Accent'], [5, 'Close']] }
+    ];
+    const boundaries = [...new Set(readings.flatMap(row => row.starts.map(([start]) => start)))].sort((a,b) => a-b);
+    const percent = time => (100*time/duration) + '%';
+    for (let second = 0; second <= duration; second++) {
+      const tick = document.createElement('span');
+      tick.style.left = percent(second);
+      tick.textContent = second + (second === duration ? ' s' : '');
+      document.querySelector('.ruler').append(tick);
+    }
+    function seek(time) {
+      position.value = time;
+      render();
+    }
+    for (const row of readings) {
+      row.buttons = row.starts.map(([start, name], i) => {
+        const end = row.starts[i+1]?.[0] ?? duration;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.left = percent(start);
+        button.style.width = percent(end-start);
+        button.dataset.range = start.toFixed(2) + '–' + end.toFixed(2) + ' s';
+        button.title = name + ' · ' + button.dataset.range;
+        button.setAttribute('aria-label', button.title);
+        button.innerHTML = '<span>' + name + '</span><b>' + (i+1) + '</b>';
+        button.onclick = () => seek(start);
+        get(row.id).append(button);
+        return button;
+      });
+    }
+    function markSegments(time) {
+      return readings.map(row => {
+        const current = row.starts.findLastIndex(([start]) => start <= time);
+        row.buttons.forEach((button,i) => {
+          if (i === current) button.setAttribute('aria-current','time');
+          else button.removeAttribute('aria-current');
+        });
+        const name = row.starts[current]?.[1] ?? 'Lead-in';
+        get(row.label).textContent = row.buttons[current]?.dataset.range ?? 'Lead-in';
+        get(row.label + '-name').textContent = name;
+        return name;
+      });
+    }
+    function compare(dance, music) {
+      if (music === 'Lead-in') return 'Both performers mark their first segment at 0.20 s.';
+      if (music === 'Opening') return 'The first piano note and the shift of weight share a beginning.';
+      if (dance === 'Weight shift') return 'The melody begins to rise while the dancer is still shifting weight.';
+      if (music === 'Rise') return 'The reach begins 0.60 s before the accented chord.';
+      if (dance === 'Reach') return 'The pianist marks a boundary at 3.00 s, 0.60 s into the dancer’s reach.';
+      if (music === 'Accent') return 'The dancer releases the reach before the closing figure begins.';
+      return 'The closing figure falls within the dancer’s release.';
+    }
+    function nextBoundary(time) {
+      return boundaries.find(start => start > time);
+    }
+
     // Onset (s), duration (s), level and pitches above middle C.
     const phrase = [
       [0.2, .65, .42, [0]], [1, .84, .93, [0, 4, 7]], [2, .34, .51, [5]],
@@ -78,18 +187,38 @@
     const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A'];
     const poses = { Upright: 0, Reaching: .5, Leaning: 1 };
     const frames = ['Upright', 'Leaning', 'Reaching', 'Leaning', 'Upright', 'Reaching'];
-    frames.forEach(pose => {
+    // Head, spine, arms and legs for the six frames of the movement phrase.
+    const dancer = [
+      ['22 10','M22 19L22 38','M22 20L13 28 16 36M22 20L31 28 28 36','M22 38L17 50 14 62H10M22 38L26 51 30 62H35'],
+      ['28 14','M26 23L21 40','M26 24L16 30 11 35M26 24L36 27 42 21','M21 40L14 50 9 62H5M21 40L32 50 29 62H35'],
+      ['34 12','M30 21L24 40','M30 22L17 26 6 22M30 22L43 21 54 15','M24 40L14 50 6 62H2M24 40L35 49 34 62H40'],
+      ['40 12','M35 21L26 38','M35 21L20 20 8 15M35 21L49 16 59 9','M26 38L15 45 4 54M26 38L33 48 34 62H40'],
+      ['35 13','M33 22L30 39','M33 23L22 28 16 33M33 23L45 25 54 19','M30 39L20 49 16 62H11M30 39L38 50 36 62H42'],
+      ['30 16','M30 25L27 41','M30 26L21 31 25 40M30 26L39 31 35 40','M27 41L20 50 22 62H17M27 41L33 50 31 62H37']
+    ];
+    frames.forEach((pose, index) => {
       const lean = poses[pose];
       const x = 20 + 10 * lean;
       const hand = 24 + 12 * lean;
+      const [head, spine, arms, legs] = dancer[index];
+      const [cx,cy] = head.split(' ');
       get('film').insertAdjacentHTML('beforeend', `
-        <svg viewBox="0 0 70 62">
+        <svg viewBox="0 0 120 70">
+          <path stroke="#59847c" d="M3 64H117" opacity=".6"/>
+          <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="${legs}" stroke="#e09772" stroke-width="4"/>
+            <path d="${spine}" stroke="#f8a17b" stroke-width="9"/>
+            <path d="${arms}" stroke="#ffdaa3" stroke-width="3.5"/>
+          </g>
+          <circle cx="${cx}" cy="${cy}" r="5.5" fill="#ffdbad"/>
+          <g transform="translate(55 7) scale(.92)">
           <path fill="#091a1d" d="M6 44h24v4H6zm4 4h4v14h-4zm41-29h19v43H55V41H40v-5h11z"/>
           <path d="M41 36h13" stroke="#f8d7a8" stroke-width="2"/>
           <path d="M20 41l14 3 6 14h5" stroke="#70aa9c" stroke-width="4" fill="none"/>
           <path d="M20 40L${x} 21" stroke="#9cdabe" stroke-width="10" stroke-linecap="round"/>
           <circle cx="${x+3}" cy="11" r="6" fill="#ddf5d3"/>
           <path d="M${x} 22L33 33 46 ${hand}" stroke="#ddf5d3" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
         </svg>`);
     });
     for (const [start, length, , pitches] of phrase) {
@@ -129,21 +258,22 @@
       Array.from(get('film').children).forEach((el, i) => el.classList.toggle('current', i === frame));
       const notes = phrase.filter(([start, length]) => time >= start && time < start + length)
         .flatMap(([, , , pitches]) => pitches.map(p => names[p] + '4')).join(' ');
-      get('line').style.left = (100 * time / duration) + '%';
+      const [dance, music] = markSegments(time);
+      const comparison = compare(dance, music);
+      if (get('comparison').textContent !== comparison) get('comparison').textContent = comparison;
+      get('line').style.left = percent(time);
       get('time').value = time.toFixed(2) + ' s';
       get('video').textContent = frames[frame];
       get('audio').textContent = Math.round(100 * amplitude(time)) + '% level';
       get('midi').textContent = notes || 'Rest';
       get('sensor').textContent = acceleration(time).toFixed(2) + ' m/s²';
       position.setAttribute('aria-valuetext', [get('time').value, get('video').textContent,
-        get('audio').textContent, get('midi').textContent, get('sensor').textContent].join(', '));
-      get('next').textContent = time >= phrase.at(-1)[0] ? 'First segment ↺' : 'Next segment →';
+        get('audio').textContent, get('midi').textContent, get('sensor').textContent,
+        'Dancer ' + dance, 'Musician ' + music].join(', '));
+      get('next').textContent = nextBoundary(time) === undefined ? 'First segment ↺' : 'Next segment →';
     }
     position.addEventListener('input', render);
-    get('next').addEventListener('click', () => {
-      position.value = (phrase.find(([start]) => start > position.valueAsNumber) || phrase[0])[0];
-      render();
-    });
+    get('next').addEventListener('click', () => seek(nextBoundary(position.valueAsNumber) ?? boundaries[0]));
     render();
 
     const token = new URLSearchParams(location.search).get('prlToken');
